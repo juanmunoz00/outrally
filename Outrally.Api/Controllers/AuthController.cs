@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Outrally.Api.Controllers;
 
 public record RegisterRequest(string Email, string FirstName, string LastName);
-public record LoginRequest(string Email, string Password);
+public record LoginRequest(string Username, string Password);
 public record AuthResponse(string Token, string Email, string FirstName, string Role, bool MustChangePassword);
 public record ForgotPasswordRequest(string Email);
 public record ResetPasswordRequest(string Email, string Token, string NewPassword);
@@ -62,12 +62,12 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginRequest req)
     {
-        var user = await _userManager.FindByEmailAsync(req.Email);
+        var user = await _userManager.FindByNameAsync(req.Username);
         if (user == null || !await _userManager.CheckPasswordAsync(user, req.Password))
             return Unauthorized(new { message = "Invalid credentials." });
 
         var token = GenerateToken(user);
-        return Ok(new AuthResponse(token, user.Email!, user.FirstName, user.Role.ToString(), user.MustChangePassword));        
+        return Ok(new AuthResponse(token, user.Email!, user.FirstName, user.Role.ToString(), user.MustChangePassword));
     }
 
     private string GenerateToken(ApplicationUser user)
