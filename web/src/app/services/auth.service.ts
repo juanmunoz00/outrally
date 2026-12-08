@@ -29,12 +29,12 @@ export class AuthService {
     if (token && user) this.currentUser.set(JSON.parse(user));
   }
 
-  register(email: string, firstName: string, lastName: string): Observable<any> {
-    return this.http.post(`${this.url}/register`, { email, firstName, lastName });
+  register(username: string, email: string, firstName: string, lastName: string): Observable<any> {
+    return this.http.post(`${this.url}/register`, { username, email, firstName, lastName });
   }
 
-  login(email: string, password: string): Observable<AuthResponse> {
-    return this.http.post<AuthResponse>(`${this.url}/login`, { email, password }).pipe(
+  login(username: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${this.url}/login`, { username, password }).pipe(
       tap(res => this.setSession(res))
     );
   }

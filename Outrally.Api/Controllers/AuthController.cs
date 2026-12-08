@@ -12,12 +12,13 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Outrally.Api.Controllers;
 
-public record RegisterRequest(string Email, string FirstName, string LastName);
+public record RegisterRequest(string Username, string Email, string FirstName, string LastName);
 public record LoginRequest(string Username, string Password);
 public record AuthResponse(string Token, string Email, string FirstName, string Role, bool MustChangePassword);
 public record ForgotPasswordRequest(string Email);
 public record ResetPasswordRequest(string Email, string Token, string NewPassword);
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
 
 [ApiController]
 [Route("api/[controller]")]
@@ -40,15 +41,21 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterRequest req)
     {
+
+        if (!System.Text.RegularExpressions.Regex.IsMatch(req.Username, @"^[a-zA-Z0-9]{3,20}$"))
+            return BadRequest(new { message = "Username must be 3–20 characters, letters and numbers only." });
+
         var user = new ApplicationUser
         {
-            UserName = req.Email,
+            UserName = req.Username,
             Email = req.Email,
             FirstName = req.FirstName,
             LastName = req.LastName,
             OrganizationId = 1,
             MustChangePassword = true
         };
+
+
 
         var tempPassword = GenerateTempPassword();
         var result = await _userManager.CreateAsync(user, tempPassword);

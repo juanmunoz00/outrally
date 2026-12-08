@@ -12,7 +12,7 @@ import { AuthService } from '../services/auth.service';
     <div class="auth-container">
       <h2>Sign In</h2>
       <form [formGroup]="form" (ngSubmit)="submit()">
-        <input formControlName="email" type="email" placeholder="Email" required />
+        <input formControlName="username" placeholder="Username" required />
         <input formControlName="password" type="password" placeholder="Password" required />
         <div *ngIf="error()" class="error">{{ error() }}</div>
         <button type="submit" [disabled]="form.invalid || loading()">
@@ -31,7 +31,7 @@ export class LoginComponent {
 
   constructor(private fb: FormBuilder, private auth: AuthService, private router: Router) {
     this.form = this.fb.group({
-      email: ['', [Validators.required, Validators.email]],
+      username: ['', Validators.required],
       password: ['', Validators.required]
     });
   }
@@ -40,8 +40,8 @@ export class LoginComponent {
     if (this.form.invalid) return;
     this.loading.set(true);
     this.error.set('');
-    const { email, password } = this.form.value;
-    this.auth.login(email, password).subscribe({
+    const { username, password } = this.form.value;
+    this.auth.login(username, password).subscribe({
       next: (res) => {
       if (res.mustChangePassword) {
         this.router.navigate(['/change-password']);
@@ -50,7 +50,7 @@ export class LoginComponent {
       }
     },
       error: () => {
-        this.error.set('Invalid email or password.');
+        this.error.set('Invalid username or password.');
         this.loading.set(false);
       }
     });
