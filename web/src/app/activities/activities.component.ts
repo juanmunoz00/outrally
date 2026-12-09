@@ -51,6 +51,11 @@ export class ActivitiesComponent implements OnInit {
   // Roster state
   downloadingRoster = signal<Record<number, boolean>>({});
 
+// Edit/delete state
+editingId = signal<number | null>(null);
+editForm: Record<number, any> = {};
+deleting = signal<Record<number, boolean>>({});
+
   get userRole(): string {
     return this.auth.currentUser()?.role ?? 'OE';
   }
@@ -59,12 +64,58 @@ export class ActivitiesComponent implements OnInit {
 
   // ── Activities ──────────────────────────────────────────────
 
+startEdit(a: Activity) {
+  this.editForm[a.id] = {
+    title: a.title,
+    description: a.description,
+    scheduledDate: a.scheduledDate,
+    location: a.location,
+    maxParticipants: a.maxParticipants,
+    status: a.status
+  };
+  this.editingId.set(a.id);
+}
+
+cancelEdit() { this.editingId.set(null); }
+
+submitEdit(id: number) {
+  this.activitySvc.updateActivity(id, this.editForm[id]).subscribe({
+    next: () => { this.editingId.set(null); this.loadActivities(); }
+  });
+}
+
+deleteActivity(id: number) {
+  if (!confirm('Delete this activity? This cannot be undone.')) return;
+  this.deleting.update(d => ({ ...d, [id]: true }));
+  this.activitySvc.deleteActivity(id).subscribe({
+    next: () => { this.deleting.update(d => ({ ...d, [id]: false })); this.loadActivities(); },
+    error: () => this.deleting.update(d => ({ ...d, [id]: false }))
+  });
+}
+
   loadActivities() {
     this.loading.set(true);
     this.activitySvc.getActivities().subscribe({
-      next: list => { this.activities.set(list); this.loading.set(false); },
+    next: list => {
+      this.activities.set(list);
+      this.loading.set(false);
+    },      
       error: () => { this.error.set('Failed to load activities.'); this.loading.set(false); }
     });
+  }
+
+  get upcomingActivities(): Activity[] {
+    const now = new Date();
+    return this.activities()
+      .filter(a => new Date(a.scheduledDate) >= now)
+      .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime());
+  }
+
+  get pastActivities(): Activity[] {
+    const now = new Date();
+    return this.activities()
+      .filter(a => new Date(a.scheduledDate) < now)
+      .sort((a, b) => new Date(b.scheduledDate).getTime() - new Date(a.scheduledDate).getTime());
   }
 
   submit() {
@@ -94,14 +145,40 @@ export class ActivitiesComponent implements OnInit {
     return map[String(status).toLowerCase()] ?? String(status);
   }
 
+  isPast(a: Activity): boolean {
+    return new Date(a.scheduledDate) < new Date();
+  }
+
+  isThisWeek(a: Activity): boolean {
+    const now = new Date();
+    const start = new Date(now);
+    start.setHours(0, 0, 0, 0);
+    start.setDate(now.getDate() - now.getDay()); // Sunday
+    const end = new Date(start);
+    end.setDate(start.getDate() + 7);
+    const d = new Date(a.scheduledDate);
+    return d >= start && d < end;
+  }
+
+  isEditable(a: Activity): boolean {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return new Date(a.scheduledDate) >= today;
+  }
+
   join(id: number) {
     this.activitySvc.attend(id).subscribe({ next: () => this.loadActivities() });
   }
 
+
+  
   leave(id: number) {
     this.activitySvc.cancelAttendance(id).subscribe({ next: () => this.loadActivities() });
   }
 
+  
+
+  
   // ── Carpools ────────────────────────────────────────────────
 
   toggleCarpools(activityId: number) {

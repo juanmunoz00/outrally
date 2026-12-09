@@ -52,7 +52,26 @@ public class ActivitiesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = activity.Id }, activity);
     }
 
+    [HttpPut("{id}")]
+    [Authorize(Roles = "AD,TL")]
+    public async Task<IActionResult> Update(int id, Activity updated)
+    {
+        var activity = await _db.Activities.FindAsync(id);
+        if (activity is null) return NotFound();
+
+        activity.Title = updated.Title;
+        activity.Description = updated.Description;
+        activity.ScheduledDate = updated.ScheduledDate;
+        activity.Location = updated.Location;
+        activity.MaxParticipants = updated.MaxParticipants;
+        activity.Status = updated.Status;
+
+        await _db.SaveChangesAsync();
+        return Ok(activity);
+    }
+
     [HttpDelete("{id}")]
+    [Authorize(Roles = "AD")]
     public async Task<IActionResult> Delete(int id)
     {
         var activity = await _db.Activities.FindAsync(id);

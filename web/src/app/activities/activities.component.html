@@ -28,146 +28,177 @@
     <div class="empty">No activities yet.</div>
   }
 
-  @for (a of activities(); track a.id) {
-    <div class="card">
-      <h3>{{ a.title }}</h3>
-      <p>{{ a.description }}</p>
-      <p><strong>Date:</strong> {{ a.scheduledDate | date }}</p>
-      <p><strong>Location:</strong> {{ a.location }}</p>
-      <p><strong>Spots:</strong> {{ a.attendeeCount }} / {{ a.maxParticipants }}</p>
-      <span class="badge">{{ statusLabel(a.status) }}</span>
+  <!-- ── Upcoming ─────────────────────────────────────────── -->
+  @if (upcomingActivities.length > 0) {
+    <h3 class="section-label">Upcoming</h3>
+    @for (a of upcomingActivities; track a.id) {
+      <div class="card" [class.this-week]="isThisWeek(a)">
+        <h3>{{ a.title }}</h3>
+        <p>{{ a.description }}</p>
+        <p><strong>Date:</strong> {{ a.scheduledDate | date }}</p>
+        <p><strong>Location:</strong> {{ a.location }}</p>
+        <p><strong>Spots:</strong> {{ a.attendeeCount }} / {{ a.maxParticipants }}</p>
+        <span class="badge">{{ statusLabel(a.status) }}</span>
 
-      <div class="card-actions">
-        @if (!a.isAttending) {
-          <button [disabled]="a.attendeeCount >= a.maxParticipants" (click)="join(a.id)">
-            {{ a.attendeeCount >= a.maxParticipants ? 'Full' : 'Join' }}
-          </button>
-        } @else {
-          <button (click)="leave(a.id)">Leave</button>
-        }
-        <button (click)="toggleCarpools(a.id)">
-          🚗 Carpools {{ showCarpoolSection()[a.id] ? '▲' : '▼' }}
-        </button>
-        <button (click)="togglePotluck(a.id)">
-          🍽️ Potluck {{ showPotluckSection()[a.id] ? '▲' : '▼' }}
-        </button>
-      </div>
-
-      @if (showCarpoolSection()[a.id]) {
-        <div class="carpool-section">
-          @let offers = carpools()[a.id] ?? [];
-          @if (offers.length === 0) {
-            <p class="no-carpools">No carpools yet.</p>
-          }
-          @for (offer of offers; track offer.id) {
-            <div class="carpool-offer">
-              <div class="offer-info">
-                <strong>{{ offer.driverName }}</strong> — {{ offer.departureLocation }}
-                <span class="seats">{{ offer.seatsAvailable }} / {{ offer.totalSeats }} seats</span>
-                <span>🕐 {{ offer.departureTime | date:'shortTime' }}</span>
-                @if (offer.notes) { <em>{{ offer.notes }}</em> }
-                @if (offer.passengers.length > 0) {
-                  <span class="passenger-list">🧑‍🤝‍🧑 {{ offer.passengers.join(', ') }}</span>
-                }
-              </div>
-              <div class="offer-actions">
-                @if (offer.isMyOffer) {
-                  <button class="btn-danger" (click)="deleteOffer(offer.id, a.id)">Cancel Offer</button>
-                } @else if (offer.isMyRide) {
-                  <button (click)="leaveCarpool(offer.id, a.id)">Leave Ride</button>
-                } @else {
-                  <button [disabled]="offer.seatsAvailable === 0" (click)="joinCarpool(offer.id, a.id)">
-                    {{ offer.seatsAvailable === 0 ? 'Full' : isInAnyRide(offer, carpools()[a.id]) ? 'Switch Here' : 'Claim Seat' }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
-
-          @if (!showOfferForm()[a.id]) {
-            <button (click)="toggleOfferForm(a.id)">+ Offer a Ride</button>
+        <div class="card-actions">
+          @if (!a.isAttending) {
+            <button [disabled]="a.attendeeCount >= a.maxParticipants" (click)="join(a.id)">
+              {{ a.attendeeCount >= a.maxParticipants ? 'Full' : 'Join' }}
+            </button>
           } @else {
-            <form (ngSubmit)="submitOffer(a.id)">
-              <input type="number" placeholder="Seats" [(ngModel)]="offerForm[a.id].totalSeats" name="seats-{{a.id}}" min="1" required />
-              <input placeholder="Departure location" [(ngModel)]="offerForm[a.id].departureLocation" name="dep-{{a.id}}" required />
-              <input type="datetime-local" [(ngModel)]="offerForm[a.id].departureTime" name="time-{{a.id}}" required />
-              <input placeholder="Notes (optional)" [(ngModel)]="offerForm[a.id].notes" name="notes-{{a.id}}" />
-              <button type="submit">Post Ride</button>
-              <button type="button" (click)="toggleOfferForm(a.id)">Cancel</button>
-            </form>
+            <button (click)="leave(a.id)">Leave</button>
           }
+          <button (click)="toggleCarpools(a.id)">
+            🚗 Carpools {{ showCarpoolSection()[a.id] ? '▲' : '▼' }}
+          </button>
+          <button (click)="togglePotluck(a.id)">
+            🍽️ Potluck {{ showPotluckSection()[a.id] ? '▲' : '▼' }}
+          </button>
         </div>
-      }
 
-      @if (showPotluckSection()[a.id]) {
-        <div class="potluck-section">
-          @let items = potluckItems()[a.id] ?? [];
-          @if (items.length === 0) {
-            <p class="no-items">No items on the list yet.</p>
-          }
-          @for (item of items; track item.id) {
-            <div class="potluck-item" [class.covered]="item.isFullyClaimed">
-              <div class="item-info">
-                <strong>{{ item.name }}</strong>
-                <span class="unit-qty">{{ unitLabels[item.unit] }} × {{ item.quantityNeeded }}</span>
-                <span class="claimed-count">{{ item.quantityClaimed }} / {{ item.quantityNeeded }} claimed</span>
-                @if (item.isFullyClaimed) { <span class="covered-badge">✓ Covered</span> }
-                @if (item.notes) { <em>{{ item.notes }}</em> }
-                @if (item.claims.length > 0) {
-                  <span class="claimants">
-                    {{ item.claims.map(c => c.claimantName + ' ×' + c.quantityClaimed).join(', ') }}
-                  </span>
-                }
+        @if (showCarpoolSection()[a.id]) {
+          <div class="carpool-section">
+            @let offers = carpools()[a.id] ?? [];
+            @if (offers.length === 0) {
+              <p class="no-carpools">No carpools yet.</p>
+            }
+            @for (offer of offers; track offer.id) {
+              <div class="carpool-offer">
+                <div class="offer-info">
+                  <strong>{{ offer.driverName }}</strong> — {{ offer.departureLocation }}
+                  <span class="seats">{{ offer.seatsAvailable }} / {{ offer.totalSeats }} seats</span>
+                  <span>🕐 {{ offer.departureTime | date:'shortTime' }}</span>
+                  @if (offer.notes) { <em>{{ offer.notes }}</em> }
+                  @if (offer.passengers.length > 0) {
+                    <span class="passenger-list">🧑‍🤝‍🧑 {{ offer.passengers.join(', ') }}</span>
+                  }
+                </div>
+                <div class="offer-actions">
+                  @if (offer.isMyOffer) {
+                    <button class="btn-danger" (click)="deleteOffer(offer.id, a.id)">Cancel Offer</button>
+                  } @else if (offer.isMyRide) {
+                    <button (click)="leaveCarpool(offer.id, a.id)">Leave Ride</button>
+                  } @else {
+                    <button [disabled]="offer.seatsAvailable === 0" (click)="joinCarpool(offer.id, a.id)">
+                      {{ offer.seatsAvailable === 0 ? 'Full' : isInAnyRide(offer, carpools()[a.id]) ? 'Switch Here' : 'Claim Seat' }}
+                    </button>
+                  }
+                </div>
               </div>
-              <div class="item-actions">
-                @if (item.isMyItem && (userRole === 'TL' || userRole === 'AD')) {
-                  <button class="btn-danger" (click)="deletePotluckItem(item.id, a.id)">Remove</button>
-                } @else if (item.myClaim) {
-                  <button (click)="dropClaim(item.myClaim.id, a.id)">Drop (×{{ item.myClaim.quantityClaimed }})</button>
-                } @else if (!item.isFullyClaimed) {
-                  <input type="number" min="1" [max]="item.quantityRemaining"
-                    [(ngModel)]="claimQty[item.id]" [placeholder]="'1–' + item.quantityRemaining"
-                    name="claim-{{item.id}}" style="width:60px" />
-                  <button (click)="claimItem(item.id, a.id)">Claim</button>
-                }
-              </div>
-            </div>
-          }
-
-          @if (userRole === 'TL' || userRole === 'AD') {
-            @if (!showItemForm()[a.id]) {
-              <button (click)="toggleItemForm(a.id)">+ Add Item</button>
+            }
+            @if (!showOfferForm()[a.id]) {
+              <button (click)="toggleOfferForm(a.id)">+ Offer a Ride</button>
             } @else {
-              <form (ngSubmit)="submitItem(a.id)">
-                <input placeholder="Item name" [(ngModel)]="itemForm[a.id].name" name="iname-{{a.id}}" required />
-                <select [(ngModel)]="itemForm[a.id].unit" name="unit-{{a.id}}">
-                  <option [value]="0">Package</option>
-                  <option [value]="1">Bottle</option>
-                  <option [value]="2">Can</option>
-                  <option [value]="3">Bag</option>
-                  <option [value]="4">Box</option>
-                  <option [value]="5">Other</option>
-                </select>
-                <input type="number" min="1" placeholder="Qty needed"
-                  [(ngModel)]="itemForm[a.id].quantityNeeded" name="qty-{{a.id}}" required />
-                <input placeholder="Notes (optional)" [(ngModel)]="itemForm[a.id].notes" name="inotes-{{a.id}}" />
-                <button type="submit">Add</button>
-                <button type="button" (click)="toggleItemForm(a.id)">Cancel</button>
+              <form (ngSubmit)="submitOffer(a.id)">
+                <input type="number" placeholder="Seats" [(ngModel)]="offerForm[a.id].totalSeats" name="seats-{{a.id}}" min="1" required />
+                <input placeholder="Departure location" [(ngModel)]="offerForm[a.id].departureLocation" name="dep-{{a.id}}" required />
+                <input type="datetime-local" [(ngModel)]="offerForm[a.id].departureTime" name="time-{{a.id}}" required />
+                <input placeholder="Notes (optional)" [(ngModel)]="offerForm[a.id].notes" name="notes-{{a.id}}" />
+                <button type="submit">Post Ride</button>
+                <button type="button" (click)="toggleOfferForm(a.id)">Cancel</button>
               </form>
             }
-          }
-        </div>
-      }
+          </div>
+        }
 
-      @if (userRole === 'AD') {
-        <div class="mt-2 pt-2 border-top">
-          <button (click)="downloadRoster(a.id, a.title)"
-                  [disabled]="downloadingRoster()[a.id]">
-            {{ downloadingRoster()[a.id] ? 'Downloading…' : '⬇ Download Roster (Offline)' }}
-          </button>
-        </div>
-      }
+        @if (showPotluckSection()[a.id]) {
+          <div class="potluck-section">
+            @let items = potluckItems()[a.id] ?? [];
+            @if (items.length === 0) {
+              <p class="no-items">No items on the list yet.</p>
+            }
+            @for (item of items; track item.id) {
+              <div class="potluck-item" [class.covered]="item.isFullyClaimed">
+                <div class="item-info">
+                  <strong>{{ item.name }}</strong>
+                  <span class="unit-qty">{{ unitLabels[item.unit] }} × {{ item.quantityNeeded }}</span>
+                  <span class="claimed-count">{{ item.quantityClaimed }} / {{ item.quantityNeeded }} claimed</span>
+                  @if (item.isFullyClaimed) { <span class="covered-badge">✓ Covered</span> }
+                  @if (item.notes) { <em>{{ item.notes }}</em> }
+                  @if (item.claims.length > 0) {
+                    <span class="claimants">
+                      {{ item.claims.map(c => c.claimantName + ' ×' + c.quantityClaimed).join(', ') }}
+                    </span>
+                  }
+                </div>
+                <div class="item-actions">
+                  @if (item.isMyItem && (userRole === 'TL' || userRole === 'AD')) {
+                    <button class="btn-danger" (click)="deletePotluckItem(item.id, a.id)">Remove</button>
+                  } @else if (item.myClaim) {
+                    <button (click)="dropClaim(item.myClaim.id, a.id)">Drop (×{{ item.myClaim.quantityClaimed }})</button>
+                  } @else if (!item.isFullyClaimed) {
+                    <input type="number" min="1" [max]="item.quantityRemaining"
+                      [(ngModel)]="claimQty[item.id]" [placeholder]="'1–' + item.quantityRemaining"
+                      name="claim-{{item.id}}" style="width:60px" />
+                    <button (click)="claimItem(item.id, a.id)">Claim</button>
+                  }
+                </div>
+              </div>
+            }
+            @if (userRole === 'TL' || userRole === 'AD') {
+              @if (!showItemForm()[a.id]) {
+                <button (click)="toggleItemForm(a.id)">+ Add Item</button>
+              } @else {
+                <form (ngSubmit)="submitItem(a.id)">
+                  <input placeholder="Item name" [(ngModel)]="itemForm[a.id].name" name="iname-{{a.id}}" required />
+                  <select [(ngModel)]="itemForm[a.id].unit" name="unit-{{a.id}}">
+                    <option [value]="0">Package</option>
+                    <option [value]="1">Bottle</option>
+                    <option [value]="2">Can</option>
+                    <option [value]="3">Bag</option>
+                    <option [value]="4">Box</option>
+                    <option [value]="5">Other</option>
+                  </select>
+                  <input type="number" min="1" placeholder="Qty needed"
+                    [(ngModel)]="itemForm[a.id].quantityNeeded" name="qty-{{a.id}}" required />
+                  <input placeholder="Notes (optional)" [(ngModel)]="itemForm[a.id].notes" name="inotes-{{a.id}}" />
+                  <button type="submit">Add</button>
+                  <button type="button" (click)="toggleItemForm(a.id)">Cancel</button>
+                </form>
+              }
+            }
+          </div>
+        }
 
-    </div>
+        @if (userRole === 'AD') {
+          <div class="mt-2 pt-2 border-top">
+            <button (click)="downloadRoster(a.id, a.title)" [disabled]="downloadingRoster()[a.id]">
+              {{ downloadingRoster()[a.id] ? 'Downloading…' : '⬇ Download Roster (Offline)' }}
+            </button>
+          </div>
+        }
+
+        @if (userRole === 'AD' && isEditable(a) && editingId() === a.id) {
+          <form (ngSubmit)="submitEdit(a.id)" class="edit-form mt-2">
+            <input [(ngModel)]="editForm[a.id].title" name="edit-title-{{a.id}}" placeholder="Title" required />
+            <input [(ngModel)]="editForm[a.id].description" name="edit-desc-{{a.id}}" placeholder="Description" />
+            <input [(ngModel)]="editForm[a.id].scheduledDate" name="edit-date-{{a.id}}" type="datetime-local" required />
+            <input [(ngModel)]="editForm[a.id].location" name="edit-loc-{{a.id}}" placeholder="Location" required />
+            <input [(ngModel)]="editForm[a.id].maxParticipants" name="edit-max-{{a.id}}" type="number" placeholder="Max participants" required />
+            <select [(ngModel)]="editForm[a.id].status" name="edit-status-{{a.id}}">
+              <option [value]="0">Upcoming</option>
+              <option [value]="1">Ongoing</option>
+              <option [value]="2">Completed</option>
+              <option [value]="3">Cancelled</option>
+            </select>
+            <button type="submit">Save Changes</button>
+            <button type="button" (click)="cancelEdit()">Cancel</button>
+          </form>
+        }
+
+        @if (userRole === 'AD' && isEditable(a) && editingId() !== a.id) {
+          <div class="admin-actions mt-2 pt-2 border-top">
+            <button (click)="startEdit(a)">✏️ Edit</button>
+            <button class="btn-danger" [disabled]="deleting()[a.id]" (click)="deleteActivity(a.id)">
+              {{ deleting()[a.id] ? 'Deleting…' : '🗑️ Delete' }}
+            </button>
+          </div>
+        }
+
+      </div>
+    }
   }
+
+  <!-- ── Past ──────────────────────────────────────────────── -->
+
 </div>

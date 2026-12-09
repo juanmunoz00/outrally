@@ -25,4 +25,13 @@ export class ActivityService {
   cancelAttendance(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}/attend`);
   }
+
+  updateActivity(id: number, data: any) {
+    return this.http.put<any>(`${this.url}/${id}`, data);
+  }
+
+  deleteActivity(id: number) {
+    return this.http.delete(`${this.url}/${id}`);
+}
+
 }

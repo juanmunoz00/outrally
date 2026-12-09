@@ -91,13 +91,13 @@ builder.Services.AddScoped<IEmailService, ResendEmailService>();
         using var scope = app.Services.CreateScope();
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
 
-        async Task SeedUser(string email, string firstName, string lastName, UserRole role)
+        async Task SeedUser(string username, string email, string firstName, string lastName, UserRole role)
         {
-            if (await userManager.FindByEmailAsync(email) == null)
+            if (await userManager.FindByNameAsync(username) == null)
             {
                 var user = new ApplicationUser
                 {
-                    UserName = email,
+                    UserName = username,
                     Email = email,
                     FirstName = firstName,
                     LastName = lastName,
@@ -109,14 +109,14 @@ builder.Services.AddScoped<IEmailService, ResendEmailService>();
             }
         }
 
-        await SeedUser("rafa@outrally.dev",  "Rafa",   "Admin",  UserRole.AD);
-        await SeedUser("javi@outrally.dev", "Javi",  "Leader", UserRole.TL);
-        await SeedUser("joe@outrally.dev", "Joe",  "Leader", UserRole.TL);
-
-        await SeedUser("vivi@outrally.dev", "Vivi", "Member", UserRole.OE);
-        await SeedUser("jimmy@outrally.dev", "Jimmy", "Member", UserRole.OE);
-        await SeedUser("juanis@outrally.dev", "Juanis", "Member", UserRole.OE);
-        await SeedUser("eli@outrally.dev", "Eli", "Member", UserRole.OE);                
+        await SeedUser("rafa",   "rafa@mailinator.com",   "Rafa",   "Admin",  UserRole.AD);
+        await SeedUser("javi",   "javi@mailinator.com",   "Javi",   "Leader", UserRole.TL);
+        await SeedUser("joe",    "joe@mailinator.com",    "Joe",    "Leader", UserRole.TL);
+        await SeedUser("vivi",   "vivi@mailinator.com",   "Vivi",   "Member", UserRole.OE);
+        await SeedUser("jimmy",  "jimmy@mailinator.com",  "Jimmy",  "Member", UserRole.OE);
+        await SeedUser("juanis", "juanis@mailinator.com", "Juanis", "Member", UserRole.OE);
+        await SeedUser("eli",    "eli@mailinator.com",    "Eli",    "Member", UserRole.OE);
+        await SeedUser("juan",    "juanadmin@mailinator.com",    "Juan",    "Admin", UserRole.AD);          
     }
 
     if (app.Environment.IsDevelopment())

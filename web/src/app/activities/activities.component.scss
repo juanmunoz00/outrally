@@ -66,3 +66,18 @@
 }
 
 .no-items { color: #9ca3af; font-size: 0.9rem; }
+
+.card.this-week {
+  border-left: 4px solid #2a9d8f;
+  background-color: #f0faf9;
+}
+
+.section-label {
+  margin: 1.5rem 0 0.5rem;
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #666;
+}
+.past-label { color: #aaa; }
+.card.past-card { opacity: 0.65; }
