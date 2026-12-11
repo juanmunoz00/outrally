@@ -1,26 +1,32 @@
 <div class="admin-panel">
-  <h2>Admin Panel — User Management</h2>
+  <h2>{{ 'admin.title' | t }}</h2>
 
   <div class="toolbar">
     <select [ngModel]="filter()" (ngModelChange)="filter.set($event)">
-      <option value="all">All</option>
-      <option value="ad">Admins</option>
-      <option value="tl">Team Leads</option>
-      <option value="oe">Members</option>
-      <option value="inactive">Inactive</option>
+      <option value="all">{{ 'admin.filter.all' | t }}</option>
+      <option value="ad">{{ 'admin.filter.ad' | t }}</option>
+      <option value="tl">{{ 'admin.filter.lead' | t }}</option>
+      <option value="oe">{{ 'admin.filter.member' | t }}</option>
+      <option value="inactive">{{ 'admin.filter.inactive' | t }}</option>
     </select>
-    <input type="search" placeholder="Search name, username or email"
+    <input type="search" [placeholder]="'admin.search' | t"
            [ngModel]="search()" (ngModelChange)="search.set($event)" />
     <span class="count">{{ filtered().length }} / {{ users().length }}</span>
   </div>
 
-  @if (loading()) { <div>Loading...</div> }
-  @if (error()) { <div class="error">{{ error() }}</div> }
+  @if (loading()) { <div>{{ 'common.loading' | t }}</div> }
+  @if (error()) { <div class="error">{{ error() | t }}</div> }
 
   @if (!loading()) {
     <table>
       <thead>
-        <tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Actions</th></tr>
+        <tr>
+          <th>{{ 'admin.col.username' | t }}</th>
+          <th>{{ 'admin.col.name' | t }}</th>
+          <th>{{ 'admin.col.email' | t }}</th>
+          <th>{{ 'admin.col.role' | t }}</th>
+          <th>{{ 'admin.col.actions' | t }}</th>
+        </tr>
       </thead>
       <tbody>
         @for (u of filtered(); track u.id) {
@@ -29,24 +35,24 @@
             <td>{{ u.firstName }} {{ u.lastName }}</td>
             <td>{{ u.email }}</td>
             <td>
-              <span class="badge">{{ u.isActive ? roleLabel(u.role) : 'Inactive' }}</span>
+              <span class="badge">{{ (u.isActive ? roleLabel(u.role) : 'admin.inactiveBadge') | t }}</span>
             </td>
             <td class="actions">
               @if (canPromote(u)) {
                 <button [disabled]="busy()[u.id]" (click)="promote(u)">
-                  ⬆ Promote to {{ roleLabel(u.role + 1) }}
+                  {{ promoteLabel(u) }}
                 </button>
               }
               @if (u.isActive && !isSelf(u)) {
-                <button class="btn-danger" [disabled]="busy()[u.id]" (click)="remove(u)">Remove</button>
+                <button class="btn-danger" [disabled]="busy()[u.id]" (click)="remove(u)">{{ 'admin.remove' | t }}</button>
               }
               @if (!u.isActive) {
-                <button [disabled]="busy()[u.id]" (click)="reactivate(u)">Reactivate</button>
+                <button [disabled]="busy()[u.id]" (click)="reactivate(u)">{{ 'admin.reactivate' | t }}</button>
               }
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="5">No users match.</td></tr>
+          <tr><td colspan="5">{{ 'admin.noMatch' | t }}</td></tr>
         }
       </tbody>
     </table>

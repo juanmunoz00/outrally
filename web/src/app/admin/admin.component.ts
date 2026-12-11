@@ -4,6 +4,8 @@ import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
 import { AuthService } from '../services/auth.service';
+import { I18nService } from '../i18n/i18n.service';
+import { TranslatePipe } from '../i18n/translate.pipe';
 
 interface UserRow {
   id: string;
@@ -20,19 +22,20 @@ type Filter = 'all' | 'ad' | 'tl' | 'oe' | 'inactive';
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './admin.component.html',
   styleUrl: './admin.component.scss'
 })
 export class AdminComponent implements OnInit {
   private http = inject(HttpClient);
   private auth = inject(AuthService);
+  private i18n = inject(I18nService);
   private url = `${environment.apiUrl}/api/admin`;
 
   users = signal<UserRow[]>([]);
   loading = signal(false);
   busy = signal<Record<string, boolean>>({});
-  error = signal('');
+  error = signal(''); // holds a translation key, translated in the template
   filter = signal<Filter>('all');
   search = signal('');
 
@@ -51,8 +54,13 @@ export class AdminComponent implements OnInit {
     });
   });
 
+  /** Returns a translation key; the template applies the `t` pipe. */
   roleLabel(role: number): string {
-    return ['Member', 'Team Lead', 'Admin'][role] ?? '?';
+    return ['role.member', 'role.lead', 'role.admin'][role] ?? '?';
+  }
+
+  promoteLabel(u: UserRow): string {
+    return this.i18n.t('admin.promoteTo', { role: this.i18n.t(this.roleLabel(u.role + 1)) });
   }
 
   rowClass(u: UserRow): string {
@@ -74,7 +82,7 @@ export class AdminComponent implements OnInit {
     this.loading.set(true);
     this.http.get<UserRow[]>(`${this.url}/users`).subscribe({
       next: users => { this.users.set(users); this.loading.set(false); },
-      error: () => { this.error.set('Failed to load users.'); this.loading.set(false); }
+      error: () => { this.error.set('admin.loadError'); this.loading.set(false); }
     });
   }
 
@@ -82,18 +90,20 @@ export class AdminComponent implements OnInit {
     this.busy.update(b => ({ ...b, [u.id]: true }));
     req.subscribe({
       next: () => { this.busy.update(b => ({ ...b, [u.id]: false })); this.loadUsers(); },
-      error: () => { this.busy.update(b => ({ ...b, [u.id]: false })); this.error.set('Action failed.'); }
+      error: () => { this.busy.update(b => ({ ...b, [u.id]: false })); this.error.set('admin.actionError'); }
     });
   }
 
   promote(u: UserRow) {
-    const label = this.roleLabel(u.role + 1);
-    if (!confirm(`Promote ${u.firstName} ${u.lastName} to ${label}?`)) return;
+    const name = `${u.firstName} ${u.lastName}`;
+    const role = this.i18n.t(this.roleLabel(u.role + 1));
+    if (!confirm(this.i18n.t('admin.confirmPromote', { name, role }))) return;
     this.run(u, this.http.put(`${this.url}/users/${u.id}/role`, { newRole: u.role + 1 }));
   }
 
   remove(u: UserRow) {
-    if (!confirm(`Remove ${u.firstName} ${u.lastName} from the group? They won't be able to log in.`)) return;
+    const name = `${u.firstName} ${u.lastName}`;
+    if (!confirm(this.i18n.t('admin.confirmRemove', { name }))) return;
     this.run(u, this.http.put(`${this.url}/users/${u.id}/deactivate`, {}));
   }
 

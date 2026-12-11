@@ -7,14 +7,16 @@ import { PotluckService } from '../services/potluck.service';
 import { AuthService } from '../services/auth.service';
 import { MedicalProfileService } from '../services/medical-profile.service';
 import { IndexedDbService } from '../services/indexed-db.service';
+import { I18nService } from '../i18n/i18n.service';
+import { TranslatePipe } from '../i18n/translate.pipe';
 import { Activity } from '../models/activity.model';
 import { CarpoolOffer } from '../models/carpool.model';
-import { PotluckItem, PotluckUnitLabels } from '../models/potluck.model';
+import { PotluckItem } from '../models/potluck.model';
 
 @Component({
   selector: 'app-activities',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, TranslatePipe],
   templateUrl: './activities.component.html',
   styleUrl: './activities.component.scss'
 })
@@ -25,14 +27,20 @@ export class ActivitiesComponent implements OnInit {
   private medSvc = inject(MedicalProfileService);
   private idb = inject(IndexedDbService);
   auth = inject(AuthService);
+  i18n = inject(I18nService);
 
   // Activity state
   activities = signal<Activity[]>([]);
   loading = signal(false);
-  error = signal('');
+  error = signal(''); // holds a translation key, translated in the template
   showForm = signal(false);
   submitting = signal(false);
   newActivity = { title: '', description: '', scheduledDate: '', location: '', maxParticipants: 10 };
+
+  // Edit/delete state
+  editingId = signal<number | null>(null);
+  editForm: Record<number, any> = {};
+  deleting = signal<Record<number, boolean>>({});
 
   // Carpool state
   carpools = signal<Record<number, CarpoolOffer[]>>({});
@@ -46,15 +54,9 @@ export class ActivitiesComponent implements OnInit {
   showItemForm = signal<Record<number, boolean>>({});
   itemForm: Record<number, any> = {};
   claimQty: Record<number, number> = {};
-  unitLabels = PotluckUnitLabels;
 
   // Roster state
   downloadingRoster = signal<Record<number, boolean>>({});
-
-// Edit/delete state
-editingId = signal<number | null>(null);
-editForm: Record<number, any> = {};
-deleting = signal<Record<number, boolean>>({});
 
   get userRole(): string {
     return this.auth.currentUser()?.role ?? 'OE';
@@ -64,43 +66,14 @@ deleting = signal<Record<number, boolean>>({});
 
   // ── Activities ──────────────────────────────────────────────
 
-startEdit(a: Activity) {
-  this.editForm[a.id] = {
-    title: a.title,
-    description: a.description,
-    scheduledDate: a.scheduledDate,
-    location: a.location,
-    maxParticipants: a.maxParticipants,
-    status: a.status
-  };
-  this.editingId.set(a.id);
-}
-
-cancelEdit() { this.editingId.set(null); }
-
-submitEdit(id: number) {
-  this.activitySvc.updateActivity(id, this.editForm[id]).subscribe({
-    next: () => { this.editingId.set(null); this.loadActivities(); }
-  });
-}
-
-deleteActivity(id: number) {
-  if (!confirm('Delete this activity? This cannot be undone.')) return;
-  this.deleting.update(d => ({ ...d, [id]: true }));
-  this.activitySvc.deleteActivity(id).subscribe({
-    next: () => { this.deleting.update(d => ({ ...d, [id]: false })); this.loadActivities(); },
-    error: () => this.deleting.update(d => ({ ...d, [id]: false }))
-  });
-}
-
   loadActivities() {
     this.loading.set(true);
     this.activitySvc.getActivities().subscribe({
-    next: list => {
-      this.activities.set(list);
-      this.loading.set(false);
-    },      
-      error: () => { this.error.set('Failed to load activities.'); this.loading.set(false); }
+      next: list => {
+        this.activities.set(list);
+        this.loading.set(false);
+      },
+      error: () => { this.error.set('act.loadError'); this.loading.set(false); }
     });
   }
 
@@ -109,13 +82,6 @@ deleteActivity(id: number) {
     return this.activities()
       .filter(a => new Date(a.scheduledDate) >= now)
       .sort((a, b) => new Date(a.scheduledDate).getTime() - new Date(b.scheduledDate).getTime());
-  }
-
-  get pastActivities(): Activity[] {
-    const now = new Date();
-    return this.activities()
-      .filter(a => new Date(a.scheduledDate) < now)
-      .sort((a, b) => new Date(b.scheduledDate).getTime() - new Date(a.scheduledDate).getTime());
   }
 
   submit() {
@@ -135,18 +101,44 @@ deleteActivity(id: number) {
     });
   }
 
-  statusLabel(status: string | number): string {
-    const map: Record<string, string> = {
-      '0': 'Upcoming', 'upcoming': 'Upcoming',
-      '1': 'Ongoing',  'ongoing': 'Ongoing',
-      '2': 'Completed','completed': 'Completed',
-      '3': 'Cancelled','cancelled': 'Cancelled'
+  startEdit(a: Activity) {
+    this.editForm[a.id] = {
+      title: a.title,
+      description: a.description,
+      scheduledDate: a.scheduledDate,
+      location: a.location,
+      maxParticipants: a.maxParticipants,
+      status: a.status
     };
-    return map[String(status).toLowerCase()] ?? String(status);
+    this.editingId.set(a.id);
   }
 
-  isPast(a: Activity): boolean {
-    return new Date(a.scheduledDate) < new Date();
+  cancelEdit() { this.editingId.set(null); }
+
+  submitEdit(id: number) {
+    this.activitySvc.updateActivity(id, this.editForm[id]).subscribe({
+      next: () => { this.editingId.set(null); this.loadActivities(); }
+    });
+  }
+
+  deleteActivity(id: number) {
+    if (!confirm(this.i18n.t('act.confirmDelete'))) return;
+    this.deleting.update(d => ({ ...d, [id]: true }));
+    this.activitySvc.deleteActivity(id).subscribe({
+      next: () => { this.deleting.update(d => ({ ...d, [id]: false })); this.loadActivities(); },
+      error: () => this.deleting.update(d => ({ ...d, [id]: false }))
+    });
+  }
+
+  /** Returns a translation key; the template applies the `t` pipe. */
+  statusLabel(status: string | number): string {
+    const map: Record<string, string> = {
+      '0': 'status.upcoming', 'upcoming': 'status.upcoming',
+      '1': 'status.ongoing', 'ongoing': 'status.ongoing',
+      '2': 'status.completed', 'completed': 'status.completed',
+      '3': 'status.cancelled', 'cancelled': 'status.cancelled'
+    };
+    return map[String(status).toLowerCase()] ?? String(status);
   }
 
   isThisWeek(a: Activity): boolean {
@@ -160,6 +152,7 @@ deleteActivity(id: number) {
     return d >= start && d < end;
   }
 
+  /** Admins can edit/delete events from today onward. */
   isEditable(a: Activity): boolean {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -170,15 +163,10 @@ deleteActivity(id: number) {
     this.activitySvc.attend(id).subscribe({ next: () => this.loadActivities() });
   }
 
-
-  
   leave(id: number) {
     this.activitySvc.cancelAttendance(id).subscribe({ next: () => this.loadActivities() });
   }
 
-  
-
-  
   // ── Carpools ────────────────────────────────────────────────
 
   toggleCarpools(activityId: number) {
@@ -280,7 +268,7 @@ deleteActivity(id: number) {
       next: async (roster) => {
         await this.idb.saveRoster(activityId, activityTitle, roster);
         this.downloadingRoster.update(s => ({ ...s, [activityId]: false }));
-        alert(`Roster for "${activityTitle}" saved for offline use (${roster.length} members).`);
+        alert(this.i18n.t('act.rosterSaved', { title: activityTitle, count: roster.length }));
       },
       error: () => {
         this.downloadingRoster.update(s => ({ ...s, [activityId]: false }));

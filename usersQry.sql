@@ -6,7 +6,9 @@ WHERE UserName = 'juan'
 
 select * from AspNetUsers 
 where 
- UserName like '%juan%'
+ UserName like '%juan%' and
 --id = 'a106504e-b9a7-482f-986d-b0a1a2acfea4'
 --and 
---role = 2;
+role = 2;
+
+SELECT UserName, IsActive FROM AspNetUsers;

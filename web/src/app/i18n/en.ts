@@ -1,0 +1,110 @@
+export const EN = {
+  // Common
+  'common.cancel': 'Cancel',
+  'common.loading': 'Loading...',
+
+  // Navbar
+  'nav.admin': 'Admin',
+  'nav.profile': 'Profile',
+  'nav.help': 'Help',
+  'nav.logout': 'Logout',
+
+  // Activity status
+  'status.upcoming': 'Upcoming',
+  'status.ongoing': 'Ongoing',
+  'status.completed': 'Completed',
+  'status.cancelled': 'Cancelled',
+
+  // Potluck units
+  'unit.0': 'Package',
+  'unit.1': 'Bottle',
+  'unit.2': 'Can',
+  'unit.3': 'Bag',
+  'unit.4': 'Box',
+  'unit.5': 'Other',
+
+  // Roles
+  'role.member': 'Member',
+  'role.lead': 'Team Lead',
+  'role.admin': 'Admin',
+
+  // Activities
+  'act.heading': 'Upcoming Activities',
+  'act.section.upcoming': 'Upcoming',
+  'act.new': '+ New Activity',
+  'act.save': 'Save',
+  'act.saving': 'Saving...',
+  'act.empty': 'No activities yet.',
+  'act.loadError': 'Failed to load activities.',
+  'act.ph.title': 'Title',
+  'act.ph.description': 'Description',
+  'act.ph.location': 'Location',
+  'act.ph.max': 'Max participants',
+  'act.date': 'Date:',
+  'act.location': 'Location:',
+  'act.spots': 'Spots:',
+  'act.join': 'Join',
+  'act.full': 'Full',
+  'act.leave': 'Leave',
+  'act.carpools': 'Carpools',
+  'act.potluck': 'Potluck',
+  'act.roster': 'Download Roster (Offline)',
+  'act.rosterDownloading': 'Downloading…',
+  'act.rosterSaved': 'Roster for "{title}" saved for offline use ({count} members).',
+  'act.edit': 'Edit',
+  'act.delete': 'Delete',
+  'act.deleting': 'Deleting…',
+  'act.saveChanges': 'Save Changes',
+  'act.confirmDelete': 'Delete this activity? This cannot be undone.',
+
+  // Carpools
+  'car.none': 'No carpools yet.',
+  'car.seats': '{free} / {total} seats',
+  'car.cancelOffer': 'Cancel Offer',
+  'car.leaveRide': 'Leave Ride',
+  'car.switchHere': 'Switch Here',
+  'car.claimSeat': 'Claim Seat',
+  'car.offerRide': '+ Offer a Ride',
+  'car.ph.seats': 'Seats',
+  'car.ph.departure': 'Departure location',
+  'car.ph.notes': 'Notes (optional)',
+  'car.post': 'Post Ride',
+
+  // Potluck
+  'pot.none': 'No items on the list yet.',
+  'pot.claimed': '{claimed} / {needed} claimed',
+  'pot.covered': '✓ Covered',
+  'pot.drop': 'Drop (×{qty})',
+  'pot.claim': 'Claim',
+  'pot.remove': 'Remove',
+  'pot.addItem': '+ Add Item',
+  'pot.ph.name': 'Item name',
+  'pot.ph.qty': 'Qty needed',
+  'pot.ph.notes': 'Notes (optional)',
+  'pot.add': 'Add',
+
+  // Admin panel
+  'admin.title': 'Admin Panel — User Management',
+  'admin.filter.all': 'All',
+  'admin.filter.ad': 'Admins',
+  'admin.filter.lead': 'Team Leads',
+  'admin.filter.member': 'Members',
+  'admin.filter.inactive': 'Inactive',
+  'admin.search': 'Search name, username or email',
+  'admin.col.username': 'Username',
+  'admin.col.name': 'Name',
+  'admin.col.email': 'Email',
+  'admin.col.role': 'Role',
+  'admin.col.actions': 'Actions',
+  'admin.inactiveBadge': 'Inactive',
+  'admin.promoteTo': '⬆ Promote to {role}',
+  'admin.remove': 'Remove',
+  'admin.reactivate': 'Reactivate',
+  'admin.noMatch': 'No users match.',
+  'admin.confirmPromote': 'Promote {name} to {role}?',
+  'admin.confirmRemove': "Remove {name} from the group? They won't be able to log in.",
+  'admin.loadError': 'Failed to load users.',
+  'admin.actionError': 'Action failed.',
+};
+
+export type TKey = keyof typeof EN;
