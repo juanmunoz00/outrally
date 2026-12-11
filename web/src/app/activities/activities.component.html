@@ -35,7 +35,7 @@
       <div class="card" [class.this-week]="isThisWeek(a)">
         <h3>{{ a.title }}</h3>
         <p>{{ a.description }}</p>
-        <p><strong>Date:</strong> {{ a.scheduledDate | date }}</p>
+        <p><strong>Date:</strong> {{ a.scheduledDate | date:'MMM d, y, h:mm a' }}</p>
         <p><strong>Location:</strong> {{ a.location }}</p>
         <p><strong>Spots:</strong> {{ a.attendeeCount }} / {{ a.maxParticipants }}</p>
         <span class="badge">{{ statusLabel(a.status) }}</span>
@@ -122,15 +122,16 @@
                   }
                 </div>
                 <div class="item-actions">
-                  @if (item.isMyItem && (userRole === 'TL' || userRole === 'AD')) {
-                    <button class="btn-danger" (click)="deletePotluckItem(item.id, a.id)">Remove</button>
-                  } @else if (item.myClaim) {
+                  @if (item.myClaim) {
                     <button (click)="dropClaim(item.myClaim.id, a.id)">Drop (×{{ item.myClaim.quantityClaimed }})</button>
                   } @else if (!item.isFullyClaimed) {
                     <input type="number" min="1" [max]="item.quantityRemaining"
                       [(ngModel)]="claimQty[item.id]" [placeholder]="'1–' + item.quantityRemaining"
                       name="claim-{{item.id}}" style="width:60px" />
                     <button (click)="claimItem(item.id, a.id)">Claim</button>
+                  }
+                  @if (item.isMyItem && (userRole === 'TL' || userRole === 'AD')) {
+                    <button class="btn-danger" (click)="deletePotluckItem(item.id, a.id)">Remove</button>
                   }
                 </div>
               </div>
@@ -198,7 +199,5 @@
       </div>
     }
   }
-
-  <!-- ── Past ──────────────────────────────────────────────── -->
 
 </div>

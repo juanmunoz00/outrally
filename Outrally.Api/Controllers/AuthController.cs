@@ -73,6 +73,9 @@ public class AuthController : ControllerBase
         if (user == null || !await _userManager.CheckPasswordAsync(user, req.Password))
             return Unauthorized(new { message = "Invalid credentials." });
 
+    if (!user.IsActive)
+        return Unauthorized(new { message = "This account is inactive. Contact an administrator." });
+
         var token = GenerateToken(user);
         return Ok(new AuthResponse(token, user.Email!, user.FirstName, user.Role.ToString(), user.MustChangePassword));
     }

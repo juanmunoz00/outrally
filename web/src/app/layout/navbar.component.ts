@@ -16,6 +16,9 @@ import { AuthService } from '../services/auth.service';
             {{ auth.currentUser()!.firstName }}
             <span class="role-badge">{{ auth.currentUser()!.role }}</span>
           </span>
+          @if (auth.currentUser()!.role === 'AD') {
+            <a routerLink="/admin" routerLinkActive="active">Admin</a>
+          }          
           <a routerLink="/profile" routerLinkActive="active">Profile</a>
           <button (click)="logout()">Logout</button>
         }

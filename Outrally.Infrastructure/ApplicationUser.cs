@@ -14,4 +14,5 @@ public class ApplicationUser : IdentityUser
     public Organization? Organization { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public bool MustChangePassword { get; set; } = false;
+    public bool IsActive { get; set; } = true;
 }
